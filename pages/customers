@@ -1,0 +1,112 @@
+import React, { useState, useEffect } from "react";
+import { Customer } from "@/entities/all";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Plus, Search, Filter } from "lucide-react";
+import DataTable from "../components/shared/DataTable";
+
+export default function Customers() {
+  const [customers, setCustomers] = useState([]);
+  const [filteredCustomers, setFilteredCustomers] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [showForm, setShowForm] = useState(false);
+
+  useEffect(() => {
+    loadCustomers();
+  }, []);
+
+  useEffect(() => {
+    const filtered = customers.filter(customer =>
+      customer.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      customer.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      customer.contact_person?.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+    setFilteredCustomers(filtered);
+  }, [customers, searchTerm]);
+
+  const loadCustomers = async () => {
+    setIsLoading(true);
+    const data = await Customer.list("-created_date");
+    setCustomers(data);
+    setIsLoading(false);
+  };
+
+  const columns = [
+    { key: "name", title: "Company Name" },
+    { key: "contact_person", title: "Contact Person" },
+    { key: "email", title: "Email" },
+    { key: "phone", title: "Phone" },
+    { 
+      key: "status", 
+      title: "Status", 
+      type: "badge",
+      badgeClassName: (value) => {
+        switch(value) {
+          case 'active': return 'bg-green-100 text-green-800 border-green-200';
+          case 'inactive': return 'bg-red-100 text-red-800 border-red-200';
+          case 'prospect': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
+          default: return '';
+        }
+      }
+    },
+    { 
+      key: "credit_limit", 
+      title: "Credit Limit", 
+      type: "currency"
+    },
+  ];
+
+  const handleEdit = (customer) => {
+    console.log("Edit customer:", customer);
+  };
+
+  const handleDelete = (customer) => {
+    console.log("Delete customer:", customer);
+  };
+
+  return (
+    <div className="p-6 bg-slate-50 min-h-screen">
+      <div className="max-w-7xl mx-auto space-y-6">
+        {/* Header */}
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div>
+            <h1 className="text-3xl font-bold text-slate-900">Customer Management</h1>
+            <p className="text-slate-600 mt-1">Manage your customer relationships and contacts</p>
+          </div>
+          <Button className="bg-blue-600 hover:bg-blue-700">
+            <Plus className="w-4 h-4 mr-2" />
+            Add Customer
+          </Button>
+        </div>
+
+        {/* Search and Filters */}
+        <div className="flex flex-col md:flex-row gap-4">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 w-4 h-4" />
+            <Input
+              placeholder="Search customers by name, email, or contact person..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-10 bg-white border-slate-200"
+            />
+          </div>
+          <Button variant="outline" className="shrink-0">
+            <Filter className="w-4 h-4 mr-2" />
+            Filters
+          </Button>
+        </div>
+
+        {/* Customers Table */}
+        <DataTable
+          columns={columns}
+          data={filteredCustomers}
+          isLoading={isLoading}
+          onEdit={handleEdit}
+          onDelete={handleDelete}
+          emptyMessage="No customers found. Add your first customer to get started."
+        />
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,83 @@
+{
+  "name": "Product",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Product name"
+    },
+    "sku": {
+      "type": "string",
+      "description": "Stock keeping unit identifier"
+    },
+    "description": {
+      "type": "string",
+      "description": "Product description"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "electronics",
+        "clothing",
+        "books",
+        "home_garden",
+        "sports",
+        "automotive",
+        "health_beauty",
+        "toys",
+        "food_beverage",
+        "other"
+      ],
+      "default": "other"
+    },
+    "price": {
+      "type": "number",
+      "description": "Unit price"
+    },
+    "cost": {
+      "type": "number",
+      "description": "Unit cost"
+    },
+    "stock_quantity": {
+      "type": "number",
+      "description": "Current stock quantity",
+      "default": 0
+    },
+    "min_stock_level": {
+      "type": "number",
+      "description": "Minimum stock level for alerts",
+      "default": 10
+    },
+    "unit": {
+      "type": "string",
+      "description": "Unit of measurement",
+      "default": "pcs"
+    },
+    "barcode": {
+      "type": "string",
+      "description": "Product barcode"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "discontinued",
+        "out_of_stock"
+      ],
+      "default": "active"
+    },
+    "supplier": {
+      "type": "string",
+      "description": "Primary supplier"
+    },
+    "weight": {
+      "type": "number",
+      "description": "Product weight in kg"
+    }
+  },
+  "required": [
+    "name",
+    "sku",
+    "price"
+  ]
+}

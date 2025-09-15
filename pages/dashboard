@@ -1,0 +1,152 @@
+import React, { useState, useEffect } from "react";
+import { Customer, Product, Order, Invoice } from "@/entities/all";
+import { Users, Package, ShoppingCart, FileText, DollarSign, TrendingUp } from "lucide-react";
+import StatsCard from "../components/dashboard/StatsCard";
+import RecentActivity from "../components/dashboard/RecentActivity";
+import QuickActions from "../components/dashboard/QuickActions";
+
+export default function Dashboard() {
+  const [stats, setStats] = useState({
+    customers: 0,
+    products: 0,
+    orders: 0,
+    invoices: 0,
+    revenue: 0,
+    lowStockProducts: 0
+  });
+  const [isLoading, setIsLoading] = useState(true);
+  const [recentActivity, setRecentActivity] = useState([]);
+
+  useEffect(() => {
+    loadDashboardData();
+  }, []);
+
+  const loadDashboardData = async () => {
+    try {
+      const [customers, products, orders, invoices] = await Promise.all([
+        Customer.list(),
+        Product.list(),
+        Order.list(),
+        Invoice.list()
+      ]);
+
+      const revenue = invoices
+        .filter(inv => inv.status === 'paid')
+        .reduce((sum, inv) => sum + (inv.total_amount || 0), 0);
+
+      const lowStockProducts = products.filter(
+        product => product.stock_quantity <= (product.min_stock_level || 10)
+      ).length;
+
+      setStats({
+        customers: customers.length,
+        products: products.length,
+        orders: orders.length,
+        invoices: invoices.length,
+        revenue,
+        lowStockProducts
+      });
+
+      // Create recent activity from all entities
+      const activities = [
+        ...customers.slice(0, 3).map(customer => ({
+          type: 'customer',
+          title: 'New Customer Added',
+          description: customer.name,
+          timestamp: customer.created_date
+        })),
+        ...orders.slice(0, 3).map(order => ({
+          type: 'order',
+          title: 'Order Created',
+          description: `Order #${order.order_number} for ${order.customer_name}`,
+          timestamp: order.created_date
+        })),
+        ...invoices.slice(0, 3).map(invoice => ({
+          type: 'invoice',
+          title: 'Invoice Generated',
+          description: `Invoice #${invoice.invoice_number}`,
+          timestamp: invoice.created_date
+        }))
+      ].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)).slice(0, 6);
+
+      setRecentActivity(activities);
+    } catch (error) {
+      console.error("Error loading dashboard data:", error);
+    }
+    setIsLoading(false);
+  };
+
+  return (
+    <div className="p-6 bg-slate-50 min-h-screen">
+      <div className="max-w-7xl mx-auto space-y-6">
+        {/* Header */}
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div>
+            <h1 className="text-3xl font-bold text-slate-900">Business Dashboard</h1>
+            <p className="text-slate-600 mt-1">Welcome back! Here's what's happening with your business.</p>
+          </div>
+          <div className="text-sm text-slate-500">
+            Last updated: {new Date().toLocaleString()}
+          </div>
+        </div>
+
+        {/* Stats Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6">
+          <StatsCard
+            title="Total Customers"
+            value={isLoading ? "..." : stats.customers.toLocaleString()}
+            icon={Users}
+            change="+12% this month"
+            changeType="positive"
+          />
+          <StatsCard
+            title="Products"
+            value={isLoading ? "..." : stats.products.toLocaleString()}
+            icon={Package}
+            change="+5 new items"
+            changeType="positive"
+          />
+          <StatsCard
+            title="Active Orders"
+            value={isLoading ? "..." : stats.orders.toLocaleString()}
+            icon={ShoppingCart}
+            change="+8% this week"
+            changeType="positive"
+          />
+          <StatsCard
+            title="Invoices"
+            value={isLoading ? "..." : stats.invoices.toLocaleString()}
+            icon={FileText}
+          />
+          <StatsCard
+            title="Revenue"
+            value={isLoading ? "..." : `$${stats.revenue.toLocaleString()}`}
+            icon={DollarSign}
+            change="+15% this month"
+            changeType="positive"
+          />
+          <StatsCard
+            title="Low Stock"
+            value={isLoading ? "..." : stats.lowStockProducts.toString()}
+            icon={TrendingUp}
+            change={stats.lowStockProducts > 0 ? "Attention needed" : "All good"}
+            changeType={stats.lowStockProducts > 0 ? "negative" : "positive"}
+          />
+        </div>
+
+        {/* Main Content Grid */}
+        <div className="grid lg:grid-cols-3 gap-6">
+          {/* Recent Activity */}
+          <div className="lg:col-span-2">
+            <RecentActivity activities={recentActivity} />
+          </div>
+
+          {/* Quick Actions */}
+          <div>
+            <QuickActions />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

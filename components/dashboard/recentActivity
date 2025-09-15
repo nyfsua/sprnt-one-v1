@@ -1,0 +1,58 @@
+import React from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { format } from "date-fns";
+import { Clock, User, ShoppingCart, FileText, Package } from "lucide-react";
+
+const getActivityIcon = (type) => {
+  switch (type) {
+    case 'order': return <ShoppingCart className="w-4 h-4" />;
+    case 'invoice': return <FileText className="w-4 h-4" />;
+    case 'customer': return <User className="w-4 h-4" />;
+    case 'product': return <Package className="w-4 h-4" />;
+    default: return <Clock className="w-4 h-4" />;
+  }
+};
+
+const getActivityColor = (type) => {
+  switch (type) {
+    case 'order': return 'bg-blue-100 text-blue-800';
+    case 'invoice': return 'bg-green-100 text-green-800';
+    case 'customer': return 'bg-purple-100 text-purple-800';
+    case 'product': return 'bg-orange-100 text-orange-800';
+    default: return 'bg-slate-100 text-slate-800';
+  }
+};
+
+export default function RecentActivity({ activities = [] }) {
+  return (
+    <Card className="h-full">
+      <CardHeader>
+        <CardTitle className="text-lg font-semibold">Recent Activity</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {activities.length === 0 ? (
+          <div className="text-center py-8 text-slate-500">
+            <Clock className="w-8 h-8 mx-auto mb-2 opacity-50" />
+            <p>No recent activity</p>
+          </div>
+        ) : (
+          activities.map((activity, index) => (
+            <div key={index} className="flex items-start gap-3 p-3 bg-slate-50 rounded-lg">
+              <div className={`p-2 rounded-lg ${getActivityColor(activity.type)}`}>
+                {getActivityIcon(activity.type)}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-slate-900">{activity.title}</p>
+                <p className="text-xs text-slate-500">{activity.description}</p>
+                <p className="text-xs text-slate-400 mt-1">
+                  {format(new Date(activity.timestamp), 'MMM d, yyyy HH:mm')}
+                </p>
+              </div>
+            </div>
+          ))
+        )}
+      </CardContent>
+    </Card>
+  );
+}

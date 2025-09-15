@@ -1,0 +1,139 @@
+import React, { useState, useEffect } from "react";
+import { Product } from "@/entities/all";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Plus, Search, Filter, AlertTriangle } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import DataTable from "../components/shared/DataTable";
+
+export default function Products() {
+  const [products, setProducts] = useState([]);
+  const [filteredProducts, setFilteredProducts] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState("");
+
+  useEffect(() => {
+    loadProducts();
+  }, []);
+
+  useEffect(() => {
+    const filtered = products.filter(product =>
+      product.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      product.sku?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      product.category?.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+    setFilteredProducts(filtered);
+  }, [products, searchTerm]);
+
+  const loadProducts = async () => {
+    setIsLoading(true);
+    const data = await Product.list("-created_date");
+    setProducts(data);
+    setIsLoading(false);
+  };
+
+  const columns = [
+    { key: "name", title: "Product Name" },
+    { key: "sku", title: "SKU" },
+    { 
+      key: "category", 
+      title: "Category",
+      render: (value) => value?.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()) || '-'
+    },
+    { key: "price", title: "Price", type: "currency" },
+    { 
+      key: "stock_quantity", 
+      title: "Stock",
+      render: (value, item) => (
+        <div className="flex items-center gap-2">
+          <span>{value || 0}</span>
+          {value <= (item.min_stock_level || 10) && (
+            <AlertTriangle className="w-4 h-4 text-amber-500" />
+          )}
+        </div>
+      )
+    },
+    { 
+      key: "status", 
+      title: "Status", 
+      type: "badge",
+      badgeClassName: (value) => {
+        switch(value) {
+          case 'active': return 'bg-green-100 text-green-800 border-green-200';
+          case 'discontinued': return 'bg-red-100 text-red-800 border-red-200';
+          case 'out_of_stock': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
+          default: return '';
+        }
+      }
+    },
+  ];
+
+  const lowStockCount = products.filter(
+    product => product.stock_quantity <= (product.min_stock_level || 10)
+  ).length;
+
+  const handleEdit = (product) => {
+    console.log("Edit product:", product);
+  };
+
+  const handleDelete = (product) => {
+    console.log("Delete product:", product);
+  };
+
+  return (
+    <div className="p-6 bg-slate-50 min-h-screen">
+      <div className="max-w-7xl mx-auto space-y-6">
+        {/* Header */}
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div>
+            <h1 className="text-3xl font-bold text-slate-900">Product Inventory</h1>
+            <p className="text-slate-600 mt-1">Manage your product catalog and inventory levels</p>
+          </div>
+          <Button className="bg-blue-600 hover:bg-blue-700">
+            <Plus className="w-4 h-4 mr-2" />
+            Add Product
+          </Button>
+        </div>
+
+        {/* Alerts */}
+        {lowStockCount > 0 && (
+          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-amber-600" />
+              <span className="font-medium text-amber-800">
+                {lowStockCount} product{lowStockCount !== 1 ? 's' : ''} running low on stock
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* Search and Filters */}
+        <div className="flex flex-col md:flex-row gap-4">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 w-4 h-4" />
+            <Input
+              placeholder="Search products by name, SKU, or category..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-10 bg-white border-slate-200"
+            />
+          </div>
+          <Button variant="outline" className="shrink-0">
+            <Filter className="w-4 h-4 mr-2" />
+            Filters
+          </Button>
+        </div>
+
+        {/* Products Table */}
+        <DataTable
+          columns={columns}
+          data={filteredProducts}
+          isLoading={isLoading}
+          onEdit={handleEdit}
+          onDelete={handleDelete}
+          emptyMessage="No products found. Add your first product to get started."
+        />
+      </div>
+    </div>
+  );
+}

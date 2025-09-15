@@ -1,0 +1,133 @@
+import React from "react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Edit, Trash2, Eye } from "lucide-react";
+
+export default function DataTable({ 
+  columns, 
+  data, 
+  isLoading, 
+  onEdit, 
+  onDelete, 
+  onView,
+  emptyMessage = "No data available" 
+}) {
+  const renderCellValue = (value, column) => {
+    if (column.type === 'badge') {
+      return (
+        <Badge variant="outline" className={column.badgeClassName?.(value) || ""}>
+          {column.render ? column.render(value) : value}
+        </Badge>
+      );
+    }
+    
+    if (column.type === 'currency') {
+      return `$${(value || 0).toLocaleString()}`;
+    }
+    
+    if (column.type === 'date') {
+      return value ? new Date(value).toLocaleDateString() : '-';
+    }
+    
+    if (column.render) {
+      return column.render(value);
+    }
+    
+    return value || '-';
+  };
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardContent className="p-6">
+          <div className="space-y-4">
+            {Array(5).fill(0).map((_, index) => (
+              <div key={index} className="flex space-x-4">
+                {columns.map((col, colIndex) => (
+                  <Skeleton key={colIndex} className="h-4 flex-1" />
+                ))}
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <CardContent className="p-0">
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-slate-50">
+                {columns.map((column) => (
+                  <TableHead key={column.key} className="font-semibold text-slate-700">
+                    {column.title}
+                  </TableHead>
+                ))}
+                <TableHead className="w-32">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {data.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={columns.length + 1} className="text-center py-8 text-slate-500">
+                    {emptyMessage}
+                  </TableCell>
+                </TableRow>
+              ) : (
+                data.map((item, index) => (
+                  <TableRow key={index} className="hover:bg-slate-50 transition-colors">
+                    {columns.map((column) => (
+                      <TableCell key={column.key}>
+                        {renderCellValue(item[column.key], column)}
+                      </TableCell>
+                    ))}
+                    <TableCell>
+                      <div className="flex space-x-2">
+                        {onView && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => onView(item)}
+                            className="text-slate-500 hover:text-blue-600"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </Button>
+                        )}
+                        {onEdit && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => onEdit(item)}
+                            className="text-slate-500 hover:text-blue-600"
+                          >
+                            <Edit className="w-4 h-4" />
+                          </Button>
+                        )}
+                        {onDelete && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => onDelete(item)}
+                            className="text-slate-500 hover:text-red-600"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
